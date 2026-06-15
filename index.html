@@ -1,0 +1,1001 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f7fa">
+<title>习惯打卡</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f5f7fa;
+  --card-bg: #ffffff;
+  --primary: #4CAF50;
+  --primary-light: #E8F5E9;
+  --primary-dark: #388E3C;
+  --text: #2c3e50;
+  --text-secondary: #7f8c8d;
+  --text-muted: #b0b8c1;
+  --border: #e8ecf1;
+  --danger: #e74c3c;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 0 16px 100px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.container {
+  max-width: 480px;
+  margin: 0 auto;
+  padding-top: 24px;
+}
+
+.header {
+  text-align: center;
+  padding: 32px 0 24px;
+}
+.header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 1px;
+}
+.header .date {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 64px 24px;
+  color: var(--text-muted);
+}
+.empty-state .icon {
+  font-size: 56px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+.empty-state p {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.habit-card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: box-shadow 0.2s, transform 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+.habit-card:active { transform: scale(0.985); }
+.habit-card:hover { box-shadow: var(--shadow); }
+
+.habit-card .card-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.habit-card .info { flex: 1; min-width: 0; }
+.habit-card .info .name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.habit-card .info .meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+.habit-card .info .meta span { margin-right: 10px; }
+
+.check-btn {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  background: var(--card-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: transparent;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+}
+.check-btn.checked {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(76,175,80,0.35);
+}
+.check-btn:active { transform: scale(0.88); }
+
+.add-one-btn {
+  width: 56px;
+  height: 44px;
+  min-width: 56px;
+  border-radius: 22px;
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 3px 10px rgba(76,175,80,0.3);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.add-one-btn:active { transform: scale(0.9); opacity: 0.85; }
+
+.delete-btn {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s, color 0.2s;
+  z-index: 2;
+}
+.habit-card:hover .delete-btn,
+.habit-card:active .delete-btn { opacity: 1; }
+.delete-btn:hover { color: var(--danger); }
+
+.stats-panel {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1), margin 0.35s;
+  margin-top: 0;
+  border-top: 0 solid var(--border);
+}
+.stats-panel.open {
+  max-height: 500px;
+  margin-top: 16px;
+  border-top-width: 1px;
+  padding-top: 16px;
+}
+
+.stats-panel .stat-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.stats-panel .stat-row .stat-val {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 100px;
+  padding: 8px 0;
+  margin: 8px 0;
+}
+.chart .bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+}
+.chart .bar {
+  width: 100%;
+  max-width: 36px;
+  border-radius: 6px 6px 0 0;
+  background: var(--primary-light);
+  min-height: 4px;
+  transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+.chart .bar.today { background: var(--primary); }
+.chart .bar-val {
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.chart .bar-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.timeline {
+  margin: 10px 0;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.timeline .tl-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.timeline .tl-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+.timeline .tl-time { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.cal-strip {
+  display: flex;
+  gap: 5px;
+  margin: 10px 0;
+  justify-content: center;
+}
+.cal-strip .cal-day {
+  width: 32px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f0f3f7;
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+.cal-strip .cal-day.checked {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+}
+.cal-strip .cal-day.today {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+.cal-strip .cal-day .cal-dot {
+  font-size: 14px;
+  line-height: 1;
+}
+.cal-strip .cal-day .cal-label {
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 10px 0 4px;
+}
+
+.add-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px 16px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 40%);
+  display: flex;
+  justify-content: center;
+  z-index: 10;
+}
+.add-btn {
+  width: 100%;
+  max-width: 448px;
+  height: 50px;
+  border-radius: 25px;
+  border: 2px dashed var(--border);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.add-btn:hover, .add-btn:active {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
+}
+.add-btn .plus-icon { font-size: 20px; }
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.modal {
+  background: var(--card-bg);
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 480px;
+  padding: 24px 20px;
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: var(--shadow-lg);
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+
+.modal h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  text-align: center;
+}
+.modal label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.modal input[type="text"],
+.modal input[type="number"] {
+  width: 100%;
+  height: 44px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 0 14px;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+  outline: none;
+  transition: border-color 0.2s;
+  margin-bottom: 16px;
+}
+.modal input:focus { border-color: var(--primary); }
+
+.modal .type-selector {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.modal .type-option {
+  flex: 1;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal .type-option.selected {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary-dark);
+}
+
+.modal .interval-row { display: none; }
+.modal .interval-row.show { display: block; }
+
+.modal .btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.modal .btn-row button {
+  flex: 1;
+  height: 46px;
+  border-radius: 23px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.modal .btn-cancel {
+  background: var(--bg);
+  color: var(--text-secondary);
+}
+.modal .btn-save {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(76,175,80,0.3);
+}
+.modal .btn-save:active { transform: scale(0.96); }
+
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-120px);
+  background: var(--text);
+  color: #fff;
+  padding: 10px 24px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 200;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.confirm-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.confirm-dialog {
+  background: var(--card-bg);
+  border-radius: 20px;
+  padding: 24px;
+  width: 280px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+}
+.confirm-dialog p { font-size: 15px; margin-bottom: 20px; color: var(--text); }
+.confirm-dialog .btn-row {
+  display: flex;
+  gap: 10px;
+}
+.confirm-dialog .btn-row button {
+  flex: 1;
+  height: 42px;
+  border-radius: 21px;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.confirm-dialog .btn-no { background: var(--bg); color: var(--text-secondary); }
+.confirm-dialog .btn-yes { background: var(--danger); color: #fff; }
+
+.pwa-hint {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 16px 0 8px;
+}
+
+@media (max-width: 360px) {
+  .habit-card { padding: 14px 16px; }
+  .check-btn { width: 44px; height: 44px; min-width: 44px; font-size: 20px; }
+  .add-one-btn { width: 48px; height: 38px; min-width: 48px; font-size: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🌱 习惯打卡</h1>
+    <div class="date" id="todayDate"></div>
+  </div>
+  <div id="habitList"></div>
+</div>
+
+<div class="add-bar">
+  <button class="add-btn" id="btnAdd">
+    <span class="plus-icon">+</span> 添加习惯
+  </button>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>新建习惯</h3>
+    <label>习惯名称</label>
+    <input type="text" id="inputName" placeholder="例如：喝水、运动、读书…" maxlength="20">
+    <label>打卡方式</label>
+    <div class="type-selector" id="typeSelector">
+      <button class="type-option selected" data-type="daily">📅 每日打卡</button>
+      <button class="type-option" data-type="frequency">🔢 次数打卡</button>
+    </div>
+    <div class="interval-row" id="intervalRow">
+      <label>目标间隔（分钟，可选）</label>
+      <input type="number" id="inputInterval" placeholder="如 120 表示每两小时" min="1" max="1440">
+    </div>
+    <div class="btn-row">
+      <button class="btn-cancel" id="btnCancel">取消</button>
+      <button class="btn-save" id="btnSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-dialog">
+    <p id="confirmMsg">确定要删除这个习惯吗？</p>
+    <div class="btn-row">
+      <button class="btn-no" id="btnNo">取消</button>
+      <button class="btn-yes" id="btnYes">删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  var STORAGE_KEY = 'habit_tracker_data';
+
+  function loadHabits() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveHabits(habits) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+  }
+
+  var habits = loadHabits();
+  var pendingDeleteId = null;
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
+  function isToday(ts) {
+    return ts.startsWith(todayStr());
+  }
+
+  function getDatePart(ts) {
+    return ts.slice(0, 10);
+  }
+
+  function formatTime(ts) {
+    try {
+      var d = new Date(ts);
+      return String(d.getHours()).padStart(2, '0') + ':' +
+        String(d.getMinutes()).padStart(2, '0');
+    } catch (e) {
+      return ts.slice(11, 16);
+    }
+  }
+
+  function formatDate(dateStr) {
+    var parts = dateStr.split('-');
+    return parts[1] + '/' + parts[2];
+  }
+
+  function nowISO() {
+    return new Date().toISOString();
+  }
+
+  function get7DayDates() {
+    var dates = [];
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date();
+      d.setDate(d.getDate() - i);
+      var ds = d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+      dates.push(ds);
+    }
+    return dates;
+  }
+
+  function get7DayCounts(habit) {
+    var dates = get7DayDates();
+    var map = {};
+    habit.records.forEach(function(r) {
+      var d = getDatePart(r.timestamp);
+      map[d] = (map[d] || 0) + 1;
+    });
+    return dates.map(function(d) { return { date: d, count: map[d] || 0 }; });
+  }
+
+  function getTodayRecords(habit) {
+    var today = todayStr();
+    return habit.records.filter(function(r) { return isToday(r.timestamp); });
+  }
+
+  function calcStreak(habit) {
+    if (habit.records.length === 0) return 0;
+    var datesSet = {};
+    habit.records.forEach(function(r) { datesSet[getDatePart(r.timestamp)] = true; });
+    var today = todayStr();
+
+    if (!datesSet[today]) {
+      var d = new Date();
+      d.setDate(d.getDate() - 1);
+      var y = d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+      if (!datesSet[y]) return 0;
+    }
+
+    var streak = 0;
+    var check = new Date();
+    if (!datesSet[todayStr()]) {
+      check.setDate(check.getDate() - 1);
+    }
+
+    while (true) {
+      var ds = check.getFullYear() + '-' +
+        String(check.getMonth() + 1).padStart(2, '0') + '-' +
+        String(check.getDate()).padStart(2, '0');
+      if (datesSet[ds]) {
+        streak++;
+        check.setDate(check.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  function calcAvgInterval(habit) {
+    if (habit.records.length < 2) return null;
+    var sorted = habit.records.slice().sort(function(a, b) {
+      return new Date(a.timestamp) - new Date(b.timestamp);
+    });
+    var total = 0;
+    for (var i = 1; i < sorted.length; i++) {
+      total += (new Date(sorted[i].timestamp) - new Date(sorted[i-1].timestamp)) / 60000;
+    }
+    return Math.round(total / (sorted.length - 1));
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { el.classList.remove('show'); }, 1800);
+  }
+
+  function showConfirm(msg, onYes) {
+    document.getElementById('confirmMsg').textContent = msg;
+    document.getElementById('confirmOverlay').classList.add('open');
+    var btnYes = document.getElementById('btnYes');
+    var btnNo = document.getElementById('btnNo');
+    var overlay = document.getElementById('confirmOverlay');
+
+    function cleanup() {
+      overlay.classList.remove('open');
+      btnYes.removeEventListener('click', handleYes);
+      btnNo.removeEventListener('click', handleNo);
+    }
+
+    function handleYes() { cleanup(); onYes(); }
+    function handleNo() { cleanup(); }
+
+    btnYes.addEventListener('click', handleYes);
+    btnNo.addEventListener('click', handleNo);
+  }
+
+  function render() {
+    var list = document.getElementById('habitList');
+    var today = todayStr();
+
+    if (habits.length === 0) {
+      list.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>还没有习惯<br>点击下方按钮添加吧</p></div>';
+      return;
+    }
+
+    list.innerHTML = habits.map(function(h) {
+      var todayRecs = getTodayRecords(h);
+      var todayCount = todayRecs.length;
+      var lastRec = h.records.length > 0 ? h.records[h.records.length - 1] : null;
+      var isDaily = h.type === 'daily';
+      var checkedToday = todayCount > 0;
+      var streak = isDaily ? calcStreak(h) : null;
+      var totalDays = isDaily ? Object.keys(h.records.reduce(function(acc, r) { acc[getDatePart(r.timestamp)] = true; return acc; }, {})).length : null;
+
+      var sinceLast = '';
+      if (lastRec) {
+        var min = Math.round((Date.now() - new Date(lastRec.timestamp)) / 60000);
+        if (min < 1) sinceLast = '刚刚';
+        else if (min < 60) sinceLast = min + '分钟前';
+        else if (min < 1440) sinceLast = Math.floor(min / 60) + '小时前';
+        else sinceLast = Math.floor(min / 1440) + '天前';
+      }
+
+      var mainHTML = '';
+      if (isDaily) {
+        mainHTML = '<div class="card-main">' +
+          '<div class="info">' +
+          '<div class="name">' + escHtml(h.name) + '</div>' +
+          '<div class="meta"><span>连续 ' + streak + ' 天</span><span>共 ' + totalDays + ' 天</span></div>' +
+          '</div>' +
+          '<button class="check-btn' + (checkedToday ? ' checked' : '') + '" data-action="toggle" data-id="' + h.id + '">' +
+          (checkedToday ? '✓' : '') + '</button>' +
+          '</div>';
+      } else {
+        var interval = h.targetInterval ? ' · 目标每' + h.targetInterval + '分钟' : '';
+        mainHTML = '<div class="card-main">' +
+          '<div class="info">' +
+          '<div class="name">' + escHtml(h.name) + '</div>' +
+          '<div class="meta"><span>今日 ' + todayCount + ' 次</span>' +
+          (lastRec ? '<span>' + sinceLast + '</span>' : '') +
+          (interval ? '<span>' + interval + '</span>' : '') +
+          '</div></div>' +
+          '<button class="add-one-btn" data-action="add-one" data-id="' + h.id + '">+1</button>' +
+          '</div>';
+      }
+
+      var statsHTML = '';
+      if (isDaily) {
+        var days7 = get7DayDates();
+        var checkedSet = {};
+        h.records.forEach(function(r) { checkedSet[getDatePart(r.timestamp)] = true; });
+        var calDays = days7.map(function(d) {
+          return { date: d, checked: !!checkedSet[d], isToday: d === today };
+        });
+        statsHTML = '<div class="stats-panel" data-panel="' + h.id + '">' +
+          '<div class="section-label">近 7 天</div>' +
+          '<div class="cal-strip">' +
+          calDays.map(function(d) {
+            return '<div class="cal-day' + (d.checked ? ' checked' : '') + (d.isToday ? ' today' : '') + '">' +
+              '<span class="cal-dot">' + (d.checked ? '✓' : '·') + '</span>' +
+              '<span class="cal-label">' + formatDate(d.date) + '</span></div>';
+          }).join('') +
+          '</div>' +
+          '<div class="stat-row"><span>总打卡天数</span><span class="stat-val">' + totalDays + ' 天</span></div>' +
+          '<div class="stat-row"><span>当前连续</span><span class="stat-val">' + streak + ' 天</span></div>' +
+          '</div>';
+      } else {
+        var counts7 = get7DayCounts(h);
+        var maxCount = Math.max.apply(null, counts7.map(function(c) { return c.count; }).concat([1]));
+        var avgInt = calcAvgInterval(h);
+        statsHTML = '<div class="stats-panel" data-panel="' + h.id + '">';
+        if (todayCount > 0) {
+          statsHTML += '<div class="section-label">今日打卡记录</div><div class="timeline">' +
+            todayRecs.map(function(r) {
+              return '<div class="tl-item"><div class="tl-dot"></div><span class="tl-time">' + formatTime(r.timestamp) + '</span></div>';
+            }).join('') + '</div>';
+        }
+        statsHTML += '<div class="section-label">近 7 天</div><div class="chart">' +
+          counts7.map(function(c) {
+            return '<div class="bar-col">' +
+              '<div class="bar-val">' + (c.count > 0 ? c.count : '') + '</div>' +
+              '<div class="bar' + (c.date === today ? ' today' : '') + '" style="height:' + Math.max(c.count / maxCount * 100, 4) + '%"></div>' +
+              '<div class="bar-label">' + formatDate(c.date) + '</div></div>';
+          }).join('') + '</div>' +
+          '<div class="stat-row"><span>今日次数</span><span class="stat-val">' + todayCount + ' 次</span></div>' +
+          '<div class="stat-row"><span>总次数</span><span class="stat-val">' + h.records.length + ' 次</span></div>';
+        if (avgInt !== null) {
+          statsHTML += '<div class="stat-row"><span>平均间隔</span><span class="stat-val">' + formatMinutes(avgInt) + '</span></div>';
+        }
+        statsHTML += '</div>';
+      }
+
+      return '<div class="habit-card" data-id="' + h.id + '">' +
+        '<button class="delete-btn" data-action="delete" data-id="' + h.id + '">✕</button>' +
+        mainHTML + statsHTML + '</div>';
+    }).join('');
+  }
+
+  function escHtml(s) {
+    var map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return s.replace(/[&<>"']/g, function(c) { return map[c]; });
+  }
+
+  function formatMinutes(min) {
+    if (min < 60) return min + ' 分钟';
+    var h = Math.floor(min / 60);
+    var m = min % 60;
+    return h + '小时' + (m > 0 ? m + '分' : '');
+  }
+
+  function toggleDaily(id) {
+    var habit = habits.find(function(h) { return h.id === id; });
+    if (!habit) return;
+    var todayRecs = habit.records.filter(function(r) { return isToday(r.timestamp); });
+
+    if (todayRecs.length > 0) {
+      habit.records = habit.records.filter(function(r) { return !isToday(r.timestamp); });
+      showToast('已取消今日打卡');
+    } else {
+      habit.records.push({ timestamp: nowISO() });
+      showToast('✓ 打卡成功！');
+    }
+    saveHabits(habits);
+    render();
+  }
+
+  function addOneRecord(id) {
+    var habit = habits.find(function(h) { return h.id === id; });
+    if (!habit) return;
+    habit.records.push({ timestamp: nowISO() });
+    saveHabits(habits);
+    var todayCount = getTodayRecords(habit).length;
+    showToast('✓ 已记录！今日第 ' + todayCount + ' 次');
+    render();
+  }
+
+  function deleteHabit(id) {
+    habits = habits.filter(function(h) { return h.id !== id; });
+    saveHabits(habits);
+    showToast('已删除');
+    render();
+  }
+
+  function addHabit(name, type, targetInterval) {
+    var habit = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: name.trim(),
+      type: type,
+      targetInterval: type === 'frequency' && targetInterval ? targetInterval : null,
+      records: []
+    };
+    habits.push(habit);
+    saveHabits(habits);
+    render();
+    showToast('已添加「' + habit.name + '」');
+  }
+
+  document.getElementById('habitList').addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-action]');
+    if (!btn) {
+      var card = e.target.closest('.habit-card');
+      if (card) {
+        var panel = card.querySelector('.stats-panel');
+        if (panel) { panel.classList.toggle('open'); }
+      }
+      return;
+    }
+    e.stopPropagation();
+    var action = btn.dataset.action;
+    var id = btn.dataset.id;
+
+    if (action === 'toggle') { toggleDaily(id); }
+    else if (action === 'add-one') { addOneRecord(id); }
+    else if (action === 'delete') {
+      var habit = habits.find(function(h) { return h.id === id; });
+      if (habit) {
+        showConfirm('确定要删除「' + habit.name + '」吗？所有记录将被清除。', function() { deleteHabit(id); });
+      }
+    }
+  });
+
+  var modalOverlay = document.getElementById('modalOverlay');
+  var inputName = document.getElementById('inputName');
+  var inputInterval = document.getElementById('inputInterval');
+  var intervalRow = document.getElementById('intervalRow');
+  var selectedType = 'daily';
+
+  document.getElementById('typeSelector').addEventListener('click', function(e) {
+    var opt = e.target.closest('.type-option');
+    if (!opt) return;
+    selectedType = opt.dataset.type;
+    document.querySelectorAll('.type-option').forEach(function(o) { o.classList.remove('selected'); });
+    opt.classList.add('selected');
+    if (selectedType === 'frequency') { intervalRow.classList.add('show'); }
+    else { intervalRow.classList.remove('show'); }
+  });
+
+  document.getElementById('btnAdd').addEventListener('click', function() {
+    inputName.value = '';
+    inputInterval.value = '';
+    selectedType = 'daily';
+    intervalRow.classList.remove('show');
+    document.querySelectorAll('.type-option').forEach(function(o) {
+      if (o.dataset.type === 'daily') { o.classList.add('selected'); }
+      else { o.classList.remove('selected'); }
+    });
+    modalOverlay.classList.add('open');
+    setTimeout(function() { inputName.focus(); }, 350);
+  });
+
+  document.getElementById('btnCancel').addEventListener('click', function() {
+    modalOverlay.classList.remove('open');
+  });
+
+  modalOverlay.addEventListener('click', function(e) {
+    if (e.target === modalOverlay) modalOverlay.classList.remove('open');
+  });
+
+  document.getElementById('btnSave').addEventListener('click', function() {
+    var name = inputName.value.trim();
+    if (!name) { showToast('请输入习惯名称'); return; }
+    var interval = inputInterval.value ? parseInt(inputInterval.value, 10) : null;
+    if (interval !== null && (isNaN(interval) || interval < 1)) {
+      showToast('请输入有效的时间间隔'); return;
+    }
+    addHabit(name, selectedType, interval);
+    modalOverlay.classList.remove('open');
+  });
+
+  inputName.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('btnSave').click();
+  });
+  inputInterval.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('btnSave').click();
+  });
+
+  document.getElementById('todayDate').textContent =
+    new Date().getFullYear() + '年' +
+    (new Date().getMonth() + 1) + '月' +
+    new Date().getDate() + '日 · ' +
+    ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date().getDay()];
+
+  render();
+
+  var msToMidnight = new Date().setHours(24, 0, 0, 0) - Date.now();
+  setTimeout(function() {
+    render();
+    setInterval(render, 86400000);
+  }, msToMidnight + 1000);
+})();
+</script>
+
+</body>
+</html>
